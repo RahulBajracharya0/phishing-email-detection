@@ -322,3 +322,7 @@ code {
         gap: 20px;
     }
 }
+.result.suspicious {
+    border-color: #e0a800;
+    background: rgba(224, 168, 0, 0.12);
+}

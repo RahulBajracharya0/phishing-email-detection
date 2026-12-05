@@ -76,9 +76,19 @@ def get_candidates():
     ]
 
 
+TARGET_PRECISION = 0.99   # at most ~1 in 100 flagged emails is a false alarm
+TARGET_RECALL = 0.98      # below the review zone, almost no phishing is hiding
+
+
 def choose_threshold(pipeline, X_train, y_train, positive_label, cv):
-    """Pick the probability cut-off that maximises F1, using out-of-fold
-    predictions on the TRAINING data only (the test set is not touched)."""
+    """Return (phishing_threshold, review_threshold) from out-of-fold
+    predictions on the TRAINING data only (the test set is not touched).
+
+    phishing_threshold: lowest cut-off that still reaches TARGET_PRECISION
+                        (keeps false positives low).
+    review_threshold:   highest cut-off that still keeps TARGET_RECALL
+                        (emails between the two are shown as 'Suspicious').
+    """
     proba = cross_val_predict(
         clone(pipeline), X_train, y_train, cv=cv, method="predict_proba", n_jobs=N_JOBS
     )
@@ -87,8 +97,18 @@ def choose_threshold(pipeline, X_train, y_train, positive_label, cv):
     y_true = (y_train.to_numpy() == positive_label).astype(int)
 
     precision, recall, thresholds = precision_recall_curve(y_true, p_phish)
-    f1 = 2 * precision[:-1] * recall[:-1] / np.clip(precision[:-1] + recall[:-1], 1e-12, None)
-    return float(thresholds[int(np.argmax(f1))])
+    precision, recall = precision[:-1], recall[:-1]
+
+    ok = np.where(precision >= TARGET_PRECISION)[0]
+    if len(ok):
+        high = float(thresholds[ok[0]])
+    else:  # target unreachable: fall back to the best F1 cut-off
+        f1 = 2 * precision * recall / np.clip(precision + recall, 1e-12, None)
+        high = float(thresholds[int(np.argmax(f1))])
+
+    ok = np.where(recall >= TARGET_RECALL)[0]
+    low = float(thresholds[ok[-1]]) if len(ok) else 0.3
+    return high, min(low, high)
 
 
 def train_and_compare(X_train, y_train, X_test, y_test):
@@ -147,8 +167,10 @@ def train_and_compare(X_train, y_train, X_test, y_test):
         print(f"\nBest model by cross-validation: {best['name']} (CV F1 = {best['cv_f1']:.4f})")
 
         # ---------- 4. Threshold tuning (training data only) ----------
-        threshold = choose_threshold(best["model"], X_train, y_train, positive_label, cv)
-        print(f"Tuned decision threshold: {threshold:.3f}")
+        threshold, review_threshold = choose_threshold(
+            best["model"], X_train, y_train, positive_label, cv
+        )
+        print(f"Phishing threshold: {threshold:.3f} | Review threshold: {review_threshold:.3f}")
     finally:
         shutil.rmtree(cache_dir, ignore_errors=True)
         for t in tuned:
@@ -170,6 +192,7 @@ def train_and_compare(X_train, y_train, X_test, y_test):
         "models": tuned,
         "best": best,
         "threshold": threshold,
+        "review_threshold": review_threshold,
         "best_test_default_threshold": best_default,
         "best_test_tuned_threshold": best_tuned,
         "n_train": int(len(X_train)),

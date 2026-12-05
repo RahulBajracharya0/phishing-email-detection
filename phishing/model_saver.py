@@ -20,6 +20,7 @@ def save_best_model(summary):
         "model_name": best["name"],
         "positive_label": summary["positive_label"],
         "threshold": summary["threshold"],
+        "review_threshold": summary["review_threshold"],
         "best_params": best["best_params"],
     }
     with open(os.path.join(MODEL_DIR, "model_info.json"), "w") as f:
@@ -33,6 +34,7 @@ def save_best_model(summary):
         "cv_folds": summary["cv_folds"],
         "chosen_model": best["name"],
         "threshold": summary["threshold"],
+        "review_threshold": summary["review_threshold"],
         "models": [
             {
                 "name": m["name"],

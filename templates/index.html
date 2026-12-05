@@ -58,7 +58,7 @@
         {% endif %}
 
         {% if prediction %}
-        <div class="result {{ 'phishing' if prediction.is_phishing else 'safe' }}">
+        <div class="result {{ prediction.verdict }}">
             <h2>Prediction: {{ prediction.label }}</h2>
             <p>
                 Confidence: {{ prediction.confidence }}%

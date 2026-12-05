@@ -22,7 +22,7 @@ def _need_model():
 def test_result_has_expected_fields():
     _need_model()
     result = predict_email(SAFE)
-    assert set(result) == {"label", "is_phishing", "confidence", "phishing_probability"}
+    assert set(result) == {"label", "verdict", "is_phishing", "confidence", "phishing_probability"}
 
 
 def test_obvious_phishing_email_is_flagged():

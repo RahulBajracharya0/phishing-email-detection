@@ -33,11 +33,22 @@ def predict_email(email_text):
     cleaned = clean_text(email_text)  # same cleaning as the training data
     p_phish = float(model.predict_proba([cleaned])[0][classes.index(positive)])
 
-    is_phishing = p_phish >= info["threshold"]
-    confidence = p_phish if is_phishing else 1 - p_phish
+    high = info["threshold"]                      # at/above this: phishing
+    low = info.get("review_threshold", high)      # between low and high: suspicious
+
+    is_phishing = p_phish >= high
+    if is_phishing:
+        verdict, label = "phishing", positive
+    elif p_phish >= low:
+        verdict, label = "suspicious", "Suspicious - review manually"
+    else:
+        verdict, label = "safe", negative
+
+    confidence = p_phish if p_phish >= 0.5 else 1 - p_phish
 
     return {
-        "label": positive if is_phishing else negative,
+        "label": label,
+        "verdict": verdict,
         "is_phishing": bool(is_phishing),
         "confidence": round(confidence * 100, 1),
         "phishing_probability": round(p_phish * 100, 1),

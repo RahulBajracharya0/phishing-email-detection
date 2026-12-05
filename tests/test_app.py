@@ -5,7 +5,10 @@ import pytest
 from app import app
 from phishing.predictor import MODEL_PATH
 
-PHISHING = "URGENT: verify your password at http://bit.ly/x9 or your account will be closed"
+PHISHING = (
+    "URGENT: Your account has been suspended. Click http://bit.ly/x9 now to "
+    "verify your password and bank details immediately or lose access."
+)
 
 
 def _client():
@@ -82,3 +85,11 @@ def test_dashboard_page_loads():
 
 def test_unknown_page_returns_404():
     assert _client().get("/does-not-exist").status_code == 404
+
+def test_borderline_email_is_never_shown_as_safe_or_crashes():
+    _need_model()
+    html = _client().post(
+        "/", data={"email_text": "URGENT: verify your password at http://bit.ly/x9 or your account will be closed"}
+    ).get_data(as_text=True)
+    assert "Prediction:" in html
+    assert "Prediction: Safe Email" not in html
