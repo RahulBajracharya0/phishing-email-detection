@@ -1,44 +1,87 @@
-# Phishing Email Detection Using Machine Learning
+# Phishing Email Detector
 
-## Project Overview
-This project is a web application that detects whether an email is Safe or Phishing using machine learning techniques.
+A small web app that checks whether an email looks like a scam. Paste in the text and it gives one of three answers:
 
-Users can enter an email subject and body to receive a prediction.
+- **Safe**: it looks legitimate
+- **Suspicious**: the model isn't sure, so check it yourself
+- **Phishing**: it's likely a scam
 
-## Technologies Used
-- Python
-- Flask
-- Scikit-learn
-- Pandas
-- NumPy
-- HTML and CSS
-- TF-IDF
+It's a university project and a helper, not a guarantee. It can be wrong.
 
-## Machine Learning Models
-The project compares four machine learning classifiers:
-- Naive Bayes
-- Logistic Regression
-- Linear SVM
-- Random Forest
+## Running it
 
-A Soft Voting Ensemble is used for the final prediction.
+These commands are for Windows PowerShell, from the project folder.
 
-## Running the Project
+```
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python app.py
+```
 
-1. Install the required packages:
+Then open http://127.0.0.1:5000. Press Ctrl + C to stop.
 
-   `pip install -r requirements.txt`
+## The data
 
-2. Start the Flask application:
+- The original email dataset (a copy is in `data/emails_original.csv`)
+- Extra emails from the CEAS 2008 and SpamAssassin files in the Kaggle "Phishing Email Dataset" by Naser Abdullah Alam
+- Synthetic modern-style emails made from templates by `make_modern_emails.py`
 
-   `python app.py`
+## Retraining
 
-3. Open the application in your browser:
+The data is already in `data/emails.csv`, so you don't need to add it again.
 
-   `http://127.0.0.1:5000`
+```
+python preprocess_data.py
+python phishing_detector.py
+```
 
-## Project Features
-- Email phishing detection
-- Safe and phishing classification
-- Model performance dashboard
-- Evaluation metrics and visualisations
+## Testing
+
+```
+pytest
+python check_modern.py
+python analyze_review_zone.py
+```
+
+## Results
+
+On the main test set (4,737 emails):
+
+| Measure | Result |
+|---|---|
+| Safe emails wrongly marked Phishing | 0.5% |
+| Phishing emails marked Safe | 1.5% |
+| Phishing emails marked Phishing or Suspicious | 98.5% |
+| Emails sent for manual review | 4.7% |
+
+On 30 hand-written emails not used in training:
+
+| Actual | Safe | Suspicious | Phishing |
+|---|---|---|---|
+| 15 safe emails | 12 | 3 | 0 |
+| 15 phishing emails | 0 | 3 | 12 |
+
+## Limitations
+
+- Some genuine notifications, such as password resets, can be marked Suspicious.
+- Much of the data is old (around 2008 or earlier).
+- The modern training emails are synthetic.
+- The 30 check emails are small in number and written in a similar style to the synthetic ones, so real-world results are probably worse.
+- The main test set includes some synthetic emails, which may flatter the numbers.
+
+## Main files
+
+| File | What it does |
+|---|---|
+| `app.py` | Runs the web app |
+| `preprocess_data.py` | Cleans and splits the data |
+| `phishing_detector.py` | Trains and evaluates the models |
+| `generate_plots.py` | Creates graphs |
+| `add_data.py` | Adds emails to the dataset |
+| `make_modern_emails.py` | Creates the synthetic emails |
+| `check_modern.py` | Tests the model on the 30 check emails |
+| `analyze_review_zone.py` | Reports the three-level results |
+
+## AI assistance
+
