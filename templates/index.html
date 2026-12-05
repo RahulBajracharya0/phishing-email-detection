@@ -1,78 +1,61 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Phishing Email Detector</title>
-
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-
 <body>
+<div class="container">
+    <nav class="nav">
+        <strong>Phishing Email Detector</strong>
+        <a href="{{ url_for('home') }}" class="active">Check an email</a>
+        <a href="{{ url_for('dashboard') }}">Model results</a>
+    </nav>
 
-    <div class="container">
-
-        <nav class="nav">
-            <a href="{{ url_for('home') }}" class="active">Check an email</a>
-            <a href="{{ url_for('dashboard') }}">Model results</a>
-        </nav>
-
-        <div class="header">
-            <h1>Phishing Email Detector</h1>
-
-            <p>
-                Enter an email below to check whether it is
-                potentially phishing or safe.
-            </p>
-        </div>
-
-        <form method="POST">
-
-            <input
-                class="subject-box"
-                type="text"
-                name="subject"
-                placeholder="Subject (optional)"
-                value="{{ subject }}"
-            >
-
-            <textarea
-                class="email-box"
-                name="email_text"
-                placeholder="Paste or type the email body here..."
-                required
-            >{{ email_text }}</textarea>
-
-            <div class="button-container">
-                <button type="submit">Check Email</button>
-            </div>
-
+    <div class="split">
+        <form method="POST" class="panel">
+            <h2>Email input</h2>
+            <label for="subject">Subject (optional)</label>
+            <input id="subject" class="subject-box" type="text" name="subject" value="{{ subject }}">
+            <label for="body">Email body</label>
+            <textarea id="body" class="email-box" name="email_text" placeholder="Paste the email here..." required>{{ email_text }}</textarea>
+            <button type="submit">Check Email</button>
         </form>
 
-        {% if error %}
-        <div class="result error">
-            <p>{{ error }}</p>
-        </div>
-        {% endif %}
+        <div class="panel">
+            <h2>Result</h2>
+            {% if error %}
+            <div class="result error"><p>{{ error }}</p></div>
+            {% endif %}
 
-        {% if prediction %}
-        <div class="result {{ prediction.verdict }}">
-            <h2>Prediction: {{ prediction.label }}</h2>
-            <p>
-                Confidence: {{ prediction.confidence }}%
-                (phishing probability: {{ prediction.phishing_probability }}%)
-            </p>
+            <div class="result {{ prediction.verdict if prediction else 'waiting' }}">
+                <div class="gauge">
+                    <svg viewBox="0 0 120 120" aria-hidden="true">
+                        <circle class="track" cx="60" cy="60" r="50" />
+                        {% if prediction %}
+                        <circle class="ring" cx="60" cy="60" r="50" pathLength="100"
+                                stroke-dasharray="{{ prediction.phishing_probability }} 100" />
+                        {% endif %}
+                    </svg>
+                    <div>
+                        <b>{{ prediction.phishing_probability if prediction else '--' }}{{ '%' if prediction }}</b>
+                        <span>phishing probability</span>
+                    </div>
+                </div>
+                {% if prediction %}
+                <h2>Prediction: {{ prediction.label }}</h2>
+                <p>Confidence: {{ prediction.confidence }}%</p>
+                {% else %}
+                <p>Awaiting input</p>
+                {% endif %}
+            </div>
+            <p class="note">This can be wrong. If unsure, don't click links. Visit the website directly.</p>
         </div>
-        {% endif %}
-
-        <div class="footer">
-            Phishing Email Detection Using Machine Learning
-        </div>
-
     </div>
 
+    <div class="footer">Phishing Email Detection Using Machine Learning</div>
+</div>
 </body>
-
 </html>
