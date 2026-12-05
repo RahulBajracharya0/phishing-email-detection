@@ -83,5 +83,5 @@ On 30 hand-written emails not used in training:
 | `check_modern.py` | Tests the model on the 30 check emails |
 | `analyze_review_zone.py` | Reports the three-level results |
 
-## AI assistance
+
 
